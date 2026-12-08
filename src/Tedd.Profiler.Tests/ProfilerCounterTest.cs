@@ -80,41 +80,21 @@ namespace Tedd.ProfilerTests
         }
 
         [Fact]
-        public void CounterParallelFailTest()
+        public void CounterParallelWithExternalSynchronizationTest()
         {
-            var profiler = new Profiler(new ProfilerOptions(ProfilerType.Counter), nameof(CounterParallelFailTest));
-            Int64 sum = 0;
-            Task.WaitAll(new[]
-                {
-                    Task.Run(() => AddLoop(profiler, ref sum)),
-                    Task.Run(() => AddLoop(profiler, ref sum)),
-                    Task.Run(() => AddLoop(profiler, ref sum)),
-                    Task.Run(() => AddLoop(profiler, ref sum)),
-                    Task.Run(() => AddLoop(profiler, ref sum)),
-                    Task.Run(() => AddLoop(profiler, ref sum)),
-                    Task.Run(() => AddLoop(profiler, ref sum)),
-                    Task.Run(() => AddLoop(profiler, ref sum)),
-                    Task.Run(() => AddLoop(profiler, ref sum)),
-                    Task.Run(() => AddLoop(profiler, ref sum))
-                }
-            );
-            Assert.NotEqual(sum, profiler.Counter);
-        }
-
-        private void AddLoop(Profiler profiler, ref Int64 sum)
-        {
-            var s = 0;
-            var rnd = new Random();
-            for (var i = 0; i < 1_000_000; i++)
+            var profiler = new Profiler(new ProfilerOptions(ProfilerType.Counter), nameof(CounterParallelWithExternalSynchronizationTest));
+            var gate = new object();
+            // Non-atomic increments require external synchronization; an actual
+            // race is not guaranteed to lose updates on any particular schedule.
+            Parallel.For(0, 10, _ =>
             {
-                var r = rnd.NextInt16();
-                s += r;
-                profiler.Inc(r);
-            }
-
-            Interlocked.Add(ref sum, s);
+                for (var i = 0; i < 10_000; i++)
+                {
+                    lock (gate)
+                        profiler.Inc();
+                }
+            });
+            Assert.Equal(100_000, profiler.Counter);
         }
-
-
     }
 }
