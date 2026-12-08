@@ -31,7 +31,7 @@ namespace Tedd.ProfilerTests
         {
             for (var round = 0; round < 100; round++)
             {
-                var profiler = new Profiler(new ProfilerOptions(ProfilerType.SampleAverageTimeMs, 100, 100, "{0:0}"),
+                var profiler = new Profiler(new ProfilerOptions(ProfilerType.SampleAverageTimeMs, 100, 100, "{0:0}") { AutoClean = false },
                     nameof(FormatterTest));
                 Int64 totalCount = 0;
                 var avgCount = 0;
